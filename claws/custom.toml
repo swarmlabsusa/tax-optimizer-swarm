@@ -1,0 +1,20 @@
+# Custom Sources — Add your own URLs here
+# The swarm will scrape these and add verified knowledge to its KG.
+#
+# How to use:
+# 1. Add a [[sources]] entry below
+# 2. Restart the swarm (or click "Refresh Sources" in the UI)
+# 3. The swarm will scrape, validate, and integrate the knowledge
+#
+# Example:
+# [[sources]]
+# url = "https://example.com/useful-article"
+# name = "Industry Report 2026"
+# description = "Annual report with latest statistics"
+
+# --- Add your sources below this line ---
+
+# [[sources]]
+# url = ""
+# name = ""
+# description = ""

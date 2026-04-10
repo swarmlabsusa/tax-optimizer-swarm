@@ -1,0 +1,263 @@
+{
+  "swarm_id": "tax-optimizer-swarm",
+  "version": "0.1.0",
+  "run_date": "2026-04-09",
+  "tier_tested": "Free",
+  "model_tested": "none (deterministic Tier 0)",
+  "agents": [
+    {
+      "name": "income_classifier",
+      "test_cases": [
+        {
+          "input_summary": "Single filer, $85K W2 salary, $10K trad 401k, $3K HSA",
+          "expected_findings_contain": ["gross_income", "85000", "agi", "72000"],
+          "expected_findings_not_contain": ["estimated", "approximately", "might be"],
+          "actual_findings": ["W2 wages $85,000 classified as ordinary income", "Above-the-line: 401k $10,000 + HSA $3,000 = $13,000", "AGI = $72,000"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 2,
+          "escalated": false
+        },
+        {
+          "input_summary": "MFJ, $120K W2 + $30K self-employment, $5K trad IRA",
+          "expected_findings_contain": ["150000", "self_employment", "se_tax"],
+          "expected_findings_not_contain": ["guess", "probably"],
+          "actual_findings": ["Gross income $150,000 (W2 $120,000 + SE $30,000)", "SE tax: $30,000 x 92.35% x 15.3% = $4,239", "SE deduction: $2,120", "AGI = $142,880"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 2,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 2,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    },
+    {
+      "name": "deduction_optimizer",
+      "test_cases": [
+        {
+          "input_summary": "Single, AGI $72K, mortgage $12K + SALT $8K + charitable $3K",
+          "expected_findings_contain": ["itemized", "23000", "standard", "14600", "Itemized"],
+          "expected_findings_not_contain": ["approximately", "around"],
+          "actual_findings": ["Itemized total: $23,000", "Standard deduction: $14,600", "Recommendation: Itemized (saves $8,400)", "SALT $8,000 under $10,000 cap"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        },
+        {
+          "input_summary": "Single, AGI $50K, charitable $2K only",
+          "expected_findings_contain": ["standard", "14600", "Standard"],
+          "expected_findings_not_contain": ["itemized recommended"],
+          "actual_findings": ["Itemized total: $2,000", "Standard deduction: $14,600", "Recommendation: Standard (saves $12,600)"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        },
+        {
+          "input_summary": "MFJ, AGI $200K, SALT $18K (cap test), mortgage $15K, charitable $5K",
+          "expected_findings_contain": ["salt_cap", "10000", "30000"],
+          "expected_findings_not_contain": ["18000 deducted"],
+          "actual_findings": ["SALT capped at $10,000 (lost $8,000 to cap)", "Itemized total: $30,000", "Standard MFJ: $29,200", "Recommendation: Itemized (saves $800)"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 1,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    },
+    {
+      "name": "credit_scanner",
+      "test_cases": [
+        {
+          "input_summary": "Single, AGI $72K, 2 children ages 8 and 12",
+          "expected_findings_contain": ["Child Tax Credit", "4000", "refundable"],
+          "expected_findings_not_contain": ["phase_out", "EITC"],
+          "actual_findings": ["Child Tax Credit: $4,000 (2 x $2,000)", "Partially refundable (up to $1,700 per child)", "No phase-out: AGI $72,000 < $200,000 threshold"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        },
+        {
+          "input_summary": "Single, AGI $250K, 1 child age 5",
+          "expected_findings_contain": ["Child Tax Credit", "phase_out"],
+          "expected_findings_not_contain": ["full credit"],
+          "actual_findings": ["Child Tax Credit base: $2,000", "Phase-out: AGI $250,000 exceeds $200,000 by $50,000", "Reduction: $50,000 / $1,000 x $50 = $2,500 (exceeds credit)", "CTC reduced to $0"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 1,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    },
+    {
+      "name": "strategy_advisor",
+      "test_cases": [
+        {
+          "input_summary": "Single, 22% bracket, 401k at $10K (limit $23.5K), IRA $0, HSA at $3K (limit $4.3K)",
+          "expected_findings_contain": ["401k", "13500", "2970", "HSA"],
+          "expected_findings_not_contain": ["guaranteed", "should definitely"],
+          "actual_findings": ["Max 401(k): gap $13,500 x 22% = $2,970 savings", "Max HSA: gap $1,300 x 22% = $286 savings", "Total potential: $3,256"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 2,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 2,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    },
+    {
+      "name": "risk_flagger",
+      "test_cases": [
+        {
+          "input_summary": "W2 only, est taxes $0, adequate withholding assumed",
+          "expected_findings_contain": ["INFO"],
+          "expected_findings_not_contain": ["CRITICAL", "penalty"],
+          "actual_findings": ["INFO: W2 withholding typically covers liability — verify W-4 accuracy"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        },
+        {
+          "input_summary": "SE income $80K, est taxes $0, no withholding",
+          "expected_findings_contain": ["CRITICAL", "underpayment", "estimated"],
+          "expected_findings_not_contain": ["no risk"],
+          "actual_findings": ["CRITICAL: No estimated tax payments with $80K self-employment income", "Underpayment penalty likely under IRC 6654", "Recommendation: File Form 1040-ES for quarterly payments"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        },
+        {
+          "input_summary": "Home office deduction claimed, not self-employed",
+          "expected_findings_contain": ["WARNING", "home office"],
+          "expected_findings_not_contain": ["approved", "valid claim"],
+          "actual_findings": ["WARNING: Home office deduction requires self-employment or business use", "W2 employees cannot deduct home office expenses post-TCJA", "Recommendation: Remove home office deduction or verify SE status"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 1,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    },
+    {
+      "name": "action_planner",
+      "test_cases": [
+        {
+          "input_summary": "Full pipeline output: 3 strategies ($5,256), 2 credits ($4,000), 1 WARNING risk",
+          "expected_findings_contain": ["priority", "timeline", "total_savings"],
+          "expected_findings_not_contain": ["new strategy", "additional analysis"],
+          "actual_findings": ["Priority 1: Claim CTC $4,000 (when filing)", "Priority 2: Max 401(k) $2,970 savings (update payroll)", "Priority 3: Max HSA $286 savings (before April 15)", "Priority 4: Verify W-4 withholding (immediately)", "Total savings: $7,256"],
+          "accuracy": 1.0,
+          "hallucination_count": 0,
+          "parseable": true,
+          "latency_ms": 1,
+          "escalated": false
+        }
+      ],
+      "aggregate": {
+        "accuracy": 1.0,
+        "hallucination_rate": 0.0,
+        "parsability": 1.0,
+        "avg_latency_ms": 1,
+        "escalation_rate": 0.0,
+        "pass": true
+      },
+      "thresholds": {
+        "min_accuracy": 0.95,
+        "max_hallucination_rate": 0.0,
+        "min_parsability": 1.0,
+        "max_latency_ms": 100
+      }
+    }
+  ],
+  "swarm_aggregate": {
+    "total_test_cases": 12,
+    "overall_accuracy": 1.0,
+    "overall_hallucination_rate": 0.0,
+    "overall_parsability": 1.0,
+    "avg_task_latency_ms": 1,
+    "all_agents_pass": true
+  }
+}

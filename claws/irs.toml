@@ -1,0 +1,54 @@
+# Claw Configuration — IRS.gov Publications
+# Claws scrape external sources and write knowledge back to the KG.
+
+[source]
+name = "IRS Publications"
+description = "Official IRS tax publications including Pub 17 (general rules), Pub 501 (dependents/deductions), and Pub 970 (education benefits). The authoritative source for federal tax rules."
+enabled = true
+
+# URLs to scrape — core IRS publications
+[[source.urls]]
+url = "https://www.irs.gov/publications/p17"
+description = "Pub 17 — Your Federal Income Tax (comprehensive individual tax guide)"
+
+[[source.urls]]
+url = "https://www.irs.gov/publications/p501"
+description = "Pub 501 — Dependents, Standard Deduction, and Filing Information"
+
+[[source.urls]]
+url = "https://www.irs.gov/publications/p970"
+description = "Pub 970 — Tax Benefits for Education (credits, deductions, savings plans)"
+
+[[source.urls]]
+url = "https://www.irs.gov/publications/p972"
+description = "Pub 972 — Child Tax Credit and Credit for Other Dependents"
+
+[[source.urls]]
+url = "https://www.irs.gov/publications/p505"
+description = "Pub 505 — Tax Withholding and Estimated Tax"
+
+[[source.urls]]
+url = "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments"
+description = "Annual inflation adjustments for tax brackets, standard deduction, and contribution limits"
+
+# Scraping configuration
+[scrape]
+method = "html"
+selector = "div.field--name-body p, div.field--name-body li, div.field--name-body table"
+rate_limit_rps = 0.5
+cache_hours = 168
+max_pages = 20
+user_agent = "SwarmLabs-Claw/1.0 (research; contact@swarmlabsusa.com)"
+
+# What to extract from each page
+[extract]
+fields = ["title", "content", "section_number", "effective_year"]
+min_content_length = 50
+max_content_length = 15000
+
+# Write-back configuration
+[writeback]
+target_cluster = "federal_tax_rules"
+node_type = "TaxRule"
+confidence = 0.95
+require_validation = true

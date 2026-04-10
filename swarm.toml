@@ -1,0 +1,96 @@
+# Swarm Manifest — Tax Optimizer Swarm
+# Tier 0: Pure deterministic, no model, no API, $0/run
+
+[swarm]
+id = "tax-optimizer-swarm"
+name = "Tax Optimizer Swarm"
+tagline = "Identify federal tax optimization strategies with estimated dollar savings — offline, deterministic, $0/run"
+version = "0.1.0"
+tier = "Home"
+category = "Finance"
+port = 3202
+estimated_seconds = 5
+cost_per_task = "$0.00"
+
+[input]
+description = "User's tax profile for optimization analysis"
+filing_status = "string: single | mfj | mfs | hoh | qss"
+gross_income = "number: total gross income"
+income_sources = "array of {type: w2|1099|se|investment|rental|retirement, amount, description}"
+dependents = "number: qualifying dependents"
+mortgage_interest = "number: annual mortgage interest paid (optional)"
+mortgage_balance = "number: outstanding mortgage principal (optional)"
+property_taxes = "number: annual property taxes paid (optional)"
+state_local_taxes = "number: annual state/local income taxes paid (optional)"
+charitable_contributions = "number: annual charitable giving (optional)"
+medical_expenses = "number: annual unreimbursed medical expenses (optional)"
+retirement_contributions = "object: {traditional_ira, roth_ira, 401k, hsa} (optional)"
+education_expenses = "object: {tuition, student_loan_interest} (optional)"
+self_employment = "object: {net_income, home_office_sqft, total_home_sqft} (optional)"
+age = "number: taxpayer age (optional, for catch-up contributions)"
+
+[output]
+description = "Prioritized tax optimization strategies with estimated savings"
+agi_estimate = "number: calculated adjusted gross income"
+deduction_path = "string: standard | itemized"
+deduction_total = "number: total deduction amount"
+eligible_credits = "array of {name, estimated_amount, refundable}"
+strategies = "array of {name, description, estimated_savings, priority, effort}"
+risk_flags = "array of {flag, severity, recommendation}"
+total_estimated_savings = "number: sum of all identified savings"
+disclaimer = "string: legal disclaimer"
+
+[knowledge_graphs]
+required = ["tax_optimization"]
+optional = []
+
+[api]
+providers = []
+
+[[agents]]
+name = "income_classifier"
+role = "Categorize income sources, compute AGI, identify self-employment income and applicable taxes"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false
+
+[[agents]]
+name = "deduction_optimizer"
+role = "Compare standard vs itemized deductions, find all eligible deductions, recommend optimal deduction path"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false
+
+[[agents]]
+name = "credit_scanner"
+role = "Identify applicable tax credits with income phase-out checks and estimated credit amounts"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false
+
+[[agents]]
+name = "strategy_advisor"
+role = "Recommend timing strategies — bunching, tax-loss harvesting, Roth conversions, contribution optimization"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false
+
+[[agents]]
+name = "risk_flagger"
+role = "Identify audit red flags, missing documentation, underpayment penalties, AMT exposure"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false
+
+[[agents]]
+name = "action_planner"
+role = "Produce prioritized action plan with estimated dollar savings per recommendation"
+tier = "Home"
+uses_graph = true
+uses_model = false
+uses_api = false

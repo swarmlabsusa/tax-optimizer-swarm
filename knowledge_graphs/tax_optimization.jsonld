@@ -1,0 +1,493 @@
+{
+  "@context": {
+    "@vocab": "https://schema.swarmlabs.com/kg/",
+    "enables": "https://schema.swarmlabs.com/kg/enables",
+    "solves": "https://schema.swarmlabs.com/kg/solves",
+    "tradeoff": "https://schema.swarmlabs.com/kg/tradeoff",
+    "requires": "https://schema.swarmlabs.com/kg/requires",
+    "causes": "https://schema.swarmlabs.com/kg/causes"
+  },
+  "_meta": {
+    "domain": "tax_optimization",
+    "description": "US federal income tax optimization knowledge graph for individuals — 2025 tax year",
+    "source": "Expert-written based on IRS publications, IRC sections, and 2025 tax law. All figures from IRS.gov. Not legal/tax advice.",
+    "version": "1.0.0",
+    "last_updated": "2026-04-09",
+    "node_count": 42,
+    "edge_types": ["enables", "solves", "tradeoff", "requires", "causes"]
+  },
+  "@graph": [
+    {
+      "@id": "standard_deduction",
+      "name": "Standard Deduction",
+      "type": "Technique",
+      "description": "A fixed dollar amount that reduces taxable income without itemizing. For 2025: $15,000 for single filers, $30,000 for married filing jointly (MFJ), $22,500 for head of household. Additional amounts for age 65+ or blind.",
+      "confidence": 0.98,
+      "edges": [
+        {"type": "tradeoff", "target": "itemized_deductions", "label": "Taxpayer chooses whichever is higher — cannot claim both standard and itemized deductions in the same year"},
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Directly reduces taxable income, lowering effective tax rate"}
+      ]
+    },
+    {
+      "@id": "itemized_deductions",
+      "name": "Itemized Deductions",
+      "type": "Concept",
+      "description": "Line-by-line deductions on Schedule A that replace the standard deduction when their total exceeds it. Includes mortgage interest, SALT, charitable contributions, medical expenses, and casualty losses in federally declared disaster areas.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "tradeoff", "target": "standard_deduction", "label": "Only beneficial when total itemized deductions exceed the standard deduction amount"},
+        {"type": "requires", "target": "record_keeping", "label": "Requires receipts, statements, and documentation for every claimed deduction"}
+      ]
+    },
+    {
+      "@id": "mortgage_interest_deduction",
+      "name": "Mortgage Interest Deduction",
+      "type": "Technique",
+      "description": "Deduct interest paid on mortgage debt up to $750,000 of acquisition indebtedness ($375,000 MFS). Applies to primary residence and one second home. Mortgages originated before Dec 15, 2017 have $1M grandfathered limit. Reported on Form 1098.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "requires", "target": "itemized_deductions", "label": "Only available when taxpayer itemizes deductions on Schedule A"},
+        {"type": "enables", "target": "bunching_strategy", "label": "Large mortgage interest can push taxpayer over itemization threshold"}
+      ]
+    },
+    {
+      "@id": "salt_deduction",
+      "name": "SALT Deduction",
+      "type": "Technique",
+      "description": "State and local tax deduction covering income taxes (or sales taxes) plus property taxes, capped at $10,000 total ($5,000 MFS). The TCJA cap applies through 2025. High-tax-state residents are most affected by this limitation.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "requires", "target": "itemized_deductions", "label": "Only available as an itemized deduction on Schedule A"},
+        {"type": "causes", "target": "amt", "label": "SALT has historically been a major AMT preference item triggering alternative minimum tax exposure"}
+      ]
+    },
+    {
+      "@id": "charitable_contribution_deduction",
+      "name": "Charitable Contribution Deduction",
+      "type": "Technique",
+      "description": "Deduct donations to qualified 501(c)(3) organizations. Cash donations limited to 60% of AGI, appreciated property to 30% of AGI. Requires written acknowledgment for gifts over $250. Qualified charitable distributions (QCDs) from IRAs available at age 70.5+.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "requires", "target": "itemized_deductions", "label": "Only deductible when taxpayer itemizes — otherwise no direct tax benefit"},
+        {"type": "enables", "target": "bunching_strategy", "label": "Charitable gifts are ideal candidates for bunching into alternate years"},
+        {"type": "enables", "target": "donor_advised_funds", "label": "DAFs allow bunching charitable deductions while spreading actual grants over time"}
+      ]
+    },
+    {
+      "@id": "medical_expense_deduction",
+      "name": "Medical Expense Deduction",
+      "type": "Technique",
+      "description": "Deduct unreimbursed medical and dental expenses exceeding 7.5% of AGI. Includes insurance premiums (if not pre-tax), dental, vision, prescriptions, long-term care, and medical travel. Only the amount above the 7.5% AGI floor is deductible.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "requires", "target": "itemized_deductions", "label": "Only available as an itemized deduction and subject to the 7.5% AGI floor"},
+        {"type": "tradeoff", "target": "hsa_contributions", "label": "HSA contributions reduce AGI directly, while medical deduction requires exceeding the 7.5% AGI threshold"}
+      ]
+    },
+    {
+      "@id": "student_loan_interest",
+      "name": "Student Loan Interest Deduction",
+      "type": "Technique",
+      "description": "Above-the-line deduction of up to $2,500 in student loan interest paid. Available even if not itemizing. Phases out at MAGI $80,000-$95,000 single, $165,000-$195,000 MFJ. Cannot be claimed if MFS or if claimed as dependent.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Reduces AGI directly as an above-the-line deduction regardless of itemizing"},
+        {"type": "requires", "target": "filing_status_optimization", "label": "Cannot be claimed when filing married filing separately"}
+      ]
+    },
+    {
+      "@id": "hsa_contributions",
+      "name": "HSA Contributions",
+      "type": "Technique",
+      "description": "Health Savings Account contributions are above-the-line deductions. 2025 limits: $4,300 individual, $8,550 family, plus $1,000 catch-up at age 55+. Requires enrollment in a high-deductible health plan (HDHP). Triple tax advantage: deductible going in, tax-free growth, tax-free qualified withdrawals.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Reduces AGI dollar-for-dollar with the triple tax advantage unique among all accounts"},
+        {"type": "enables", "target": "tax_advantaged_accounts", "label": "HSA is the most tax-efficient account available — deduction, growth, and withdrawal all tax-free"},
+        {"type": "tradeoff", "target": "medical_expense_deduction", "label": "Cannot use HSA funds and also deduct the same medical expenses — choose one or the other"}
+      ]
+    },
+    {
+      "@id": "traditional_ira_deduction",
+      "name": "Traditional IRA Deduction",
+      "type": "Technique",
+      "description": "Contribute up to $7,000 ($8,000 if age 50+) to a Traditional IRA with a potential above-the-line deduction. Deductibility phases out if covered by employer plan: single $79,000-$89,000, MFJ $126,000-$146,000 MAGI. Full deduction if no employer plan regardless of income.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "tradeoff", "target": "roth_vs_traditional", "label": "Traditional gives a deduction now but taxes withdrawals later — opposite of Roth"},
+        {"type": "enables", "target": "retirement_contribution_strategies", "label": "IRA contributions are a core pillar of retirement tax planning strategy"},
+        {"type": "enables", "target": "backdoor_roth_ira", "label": "Non-deductible Traditional IRA contributions enable the backdoor Roth conversion strategy"}
+      ]
+    },
+    {
+      "@id": "401k_contributions",
+      "name": "401(k) Contributions",
+      "type": "Technique",
+      "description": "Employee elective deferrals up to $23,500 in 2025 ($31,000 if age 50+) reduce taxable income dollar-for-dollar. Employer contributions do not count toward the employee limit. Total annual additions limit (employee + employer) is $70,000. Available through employer-sponsored plans.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Large deduction capacity directly reduces taxable income and potentially drops you into a lower bracket"},
+        {"type": "enables", "target": "retirement_contribution_strategies", "label": "401(k) is the highest-capacity retirement deduction vehicle for employees"},
+        {"type": "tradeoff", "target": "roth_vs_traditional", "label": "Pre-tax 401(k) saves taxes now but owes on withdrawal — Roth 401(k) is the inverse"}
+      ]
+    },
+    {
+      "@id": "filing_status_optimization",
+      "name": "Filing Status Optimization",
+      "type": "Technique",
+      "description": "Choosing the optimal filing status among single, married filing jointly (MFJ), married filing separately (MFS), head of household (HoH), or qualifying surviving spouse (QSS). HoH offers wider brackets and higher standard deduction than single. MFS may benefit in specific situations like IBR student loans or liability separation.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "enables", "target": "tax_brackets_2025", "label": "Filing status determines which set of bracket thresholds apply to your taxable income"},
+        {"type": "enables", "target": "standard_deduction", "label": "Filing status determines the standard deduction amount — HoH gets more than single"}
+      ]
+    },
+    {
+      "@id": "tax_brackets_2025",
+      "name": "Tax Brackets 2025",
+      "type": "Concept",
+      "description": "Seven marginal tax brackets for 2025: 10%, 12%, 22%, 24%, 32%, 35%, 37%. Single: 10% up to $11,925, 12% to $48,475, 22% to $103,350, 24% to $197,300, 32% to $250,525, 35% to $626,350, 37% above. MFJ brackets are roughly double. Brackets are inflation-adjusted annually.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "enables", "target": "marginal_vs_effective_rate", "label": "Understanding brackets is essential for calculating both marginal and effective tax rates"},
+        {"type": "requires", "target": "filing_status_optimization", "label": "Bracket thresholds vary by filing status — must determine status before applying brackets"}
+      ]
+    },
+    {
+      "@id": "child_tax_credit",
+      "name": "Child Tax Credit",
+      "type": "Technique",
+      "description": "Up to $2,000 per qualifying child under 17. Up to $1,700 is refundable as Additional Child Tax Credit (ACTC). Phases out at MAGI $200,000 single, $400,000 MFJ — reduced by $50 per $1,000 over threshold. Child must have SSN and be claimed as dependent.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Directly reduces tax liability dollar-for-dollar as a nonrefundable credit with refundable component"},
+        {"type": "requires", "target": "filing_status_optimization", "label": "Phase-out thresholds depend on filing status — MFJ gets double the single threshold"}
+      ]
+    },
+    {
+      "@id": "eitc",
+      "name": "Earned Income Tax Credit",
+      "type": "Technique",
+      "description": "Refundable credit for low-to-moderate-income workers. 2025 max: $7,830 with 3+ children, $6,960 with 2, $4,328 with 1, $649 with 0. Income limits vary by filing status and children. Investment income must be under $11,600. Cannot use MFS filing status. Requires earned income.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Fully refundable credit that can result in negative effective tax rate for qualifying taxpayers"},
+        {"type": "requires", "target": "filing_status_optimization", "label": "EITC is unavailable for married filing separately — filing status choice is critical"}
+      ]
+    },
+    {
+      "@id": "education_credits",
+      "name": "Education Credits",
+      "type": "Technique",
+      "description": "American Opportunity Tax Credit (AOTC): up to $2,500/student for first 4 years of college, 40% refundable ($1,000). Lifetime Learning Credit (LLC): up to $2,000/return for any post-secondary education. AOTC phases out at MAGI $80K-$90K single, $160K-$180K MFJ. Cannot claim both for same student.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "tradeoff", "target": "student_loan_interest", "label": "Education credits and student loan deduction address different phases — credits for current expenses, deduction for past borrowing"},
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "AOTC is partially refundable, making it valuable even with low tax liability"}
+      ]
+    },
+    {
+      "@id": "savers_credit",
+      "name": "Saver's Credit",
+      "type": "Technique",
+      "description": "Nonrefundable credit of 10%, 20%, or 50% of retirement contributions up to $2,000 ($4,000 MFJ). Maximum credit $1,000 single, $2,000 MFJ. AGI limits for 50% rate: $23,750 single, $47,500 MFJ in 2025. Available for 401(k), IRA, and ABLE contributions. Must be age 18+, not a student or dependent.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "requires", "target": "retirement_contribution_strategies", "label": "Must make eligible retirement contributions to qualify for the Saver's Credit"},
+        {"type": "enables", "target": "401k_contributions", "label": "Provides additional incentive for low-income workers to contribute to retirement accounts"}
+      ]
+    },
+    {
+      "@id": "child_dependent_care_credit",
+      "name": "Child and Dependent Care Credit",
+      "type": "Technique",
+      "description": "Nonrefundable credit for child care expenses enabling work or job search. Covers up to $3,000 in expenses for one dependent, $6,000 for two or more. Credit rate ranges from 20% to 35% of expenses based on AGI. Dependents must be under 13 or incapacitated. Both spouses must have earned income if married.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "tradeoff", "target": "dependent_care_fsa", "label": "Cannot use both FSA and credit for the same expenses — FSA typically better for higher earners, credit for lower"},
+        {"type": "requires", "target": "filing_status_optimization", "label": "Cannot claim if filing MFS — must file jointly or as single/HoH"}
+      ]
+    },
+    {
+      "@id": "capital_gains",
+      "name": "Capital Gains Tax Rates",
+      "type": "Concept",
+      "description": "Short-term capital gains (assets held <1 year) taxed as ordinary income at marginal rates. Long-term gains (held 1+ years) taxed at preferential rates: 0% up to $48,350 single/$96,700 MFJ, 15% up to $533,400 single/$600,050 MFJ, 20% above. Collectibles taxed at 28% max. Net Investment Income Tax adds 3.8% above thresholds.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "enables", "target": "tax_loss_harvesting", "label": "Understanding holding periods and rates is essential for effective tax-loss harvesting strategy"},
+        {"type": "causes", "target": "niit", "label": "Capital gains can push total income above NIIT threshold, adding 3.8% surtax"}
+      ]
+    },
+    {
+      "@id": "tax_loss_harvesting",
+      "name": "Tax-Loss Harvesting",
+      "type": "Technique",
+      "description": "Selling investments at a loss to offset capital gains and up to $3,000 of ordinary income per year. Excess losses carry forward indefinitely. Must avoid wash sale rule: cannot repurchase substantially identical securities within 30 days before or after the sale. Effective for rebalancing while generating tax savings.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "solves", "target": "capital_gains", "label": "Directly offsets realized capital gains, reducing tax on investment income"},
+        {"type": "tradeoff", "target": "audit_red_flags", "label": "Aggressive harvesting with frequent repurchases may trigger wash sale scrutiny from the IRS"}
+      ]
+    },
+    {
+      "@id": "self_employment_tax",
+      "name": "Self-Employment Tax",
+      "type": "Problem",
+      "description": "Self-employed individuals pay 15.3% SE tax on net self-employment income (12.4% Social Security on first $176,100 + 2.9% Medicare on all net SE income, plus 0.9% Additional Medicare Tax above $200K single/$250K MFJ). 50% of SE tax is deductible above-the-line. Calculated on 92.35% of net SE income.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "enables", "target": "home_office_deduction", "label": "Self-employment status unlocks the home office deduction as a business expense"},
+        {"type": "enables", "target": "qbi_deduction", "label": "Qualified self-employment income may qualify for the 20% QBI deduction under Section 199A"},
+        {"type": "causes", "target": "estimated_tax_payments", "label": "SE income has no withholding, requiring quarterly estimated tax payments to avoid penalties"}
+      ]
+    },
+    {
+      "@id": "estimated_tax_payments",
+      "name": "Estimated Tax Payments",
+      "type": "Tool",
+      "description": "Quarterly tax payments due April 15, June 15, September 15, January 15. Required when expected tax owed exceeds $1,000 after withholding and credits. Safe harbor: pay 100% of prior year tax (110% if AGI > $150K) or 90% of current year tax. Underpayment penalty calculated per quarter at federal short-term rate + 3%.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "solves", "target": "self_employment_tax", "label": "Estimated payments prevent underpayment penalties for income without withholding"},
+        {"type": "tradeoff", "target": "withholding_optimization", "label": "Can increase W-4 withholding from W-2 job instead of making quarterly estimated payments"}
+      ]
+    },
+    {
+      "@id": "withholding_optimization",
+      "name": "Withholding Optimization",
+      "type": "Technique",
+      "description": "Adjusting W-4 withholding to match actual tax liability. Avoid over-withholding (interest-free loan to IRS) or under-withholding (underpayment penalties). Use IRS Tax Withholding Estimator tool. Consider additional withholding to cover side income, investment income, or spouse's income. Review after life events.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "tradeoff", "target": "estimated_tax_payments", "label": "W-4 adjustments can eliminate the need for quarterly estimated payments entirely"},
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Proper withholding optimizes cash flow without changing actual tax liability"}
+      ]
+    },
+    {
+      "@id": "retirement_contribution_strategies",
+      "name": "Retirement Contribution Strategies",
+      "type": "Technique",
+      "description": "Maximizing tax-advantaged retirement contributions across available accounts: 401(k)/403(b), Traditional IRA, Roth IRA, SEP-IRA, Solo 401(k), HSA. Strategy depends on current vs expected future tax bracket, employer match, and account access. Always capture full employer match first — it is a guaranteed 100% return.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "enables", "target": "roth_vs_traditional", "label": "Contribution strategy depends on the Roth vs Traditional analysis for each account type"},
+        {"type": "enables", "target": "savers_credit", "label": "Retirement contributions unlock the Saver's Credit for eligible low-to-moderate-income taxpayers"},
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Pre-tax contributions directly reduce current-year taxable income and effective rate"}
+      ]
+    },
+    {
+      "@id": "roth_vs_traditional",
+      "name": "Roth vs Traditional Comparison",
+      "type": "Tradeoff",
+      "description": "Traditional: tax deduction now, ordinary income tax on withdrawals. Roth: no deduction now, tax-free qualified withdrawals after age 59.5 and 5-year rule. Roth favored when future tax rate expected higher, Traditional when current rate is higher. Roth has no RMDs, better for estate planning. Consider both for tax diversification.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "tradeoff", "target": "traditional_ira_deduction", "label": "Core tradeoff between immediate tax savings and tax-free future withdrawals"},
+        {"type": "tradeoff", "target": "401k_contributions", "label": "Same pre-tax vs post-tax tradeoff applies to Traditional 401(k) vs Roth 401(k)"},
+        {"type": "enables", "target": "backdoor_roth_ira", "label": "High earners blocked from direct Roth can use backdoor conversion strategy"}
+      ]
+    },
+    {
+      "@id": "qbi_deduction",
+      "name": "Qualified Business Income Deduction",
+      "type": "Technique",
+      "description": "Section 199A deduction of up to 20% of qualified business income from pass-through entities (sole proprietorships, partnerships, S-corps, some trusts). Subject to limitations above $191,950 single/$383,900 MFJ based on W-2 wages paid, UBIA, and whether business is a specified service trade or business (SSTB).",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "requires", "target": "self_employment_tax", "label": "Available to self-employed individuals and pass-through entity owners with qualified business income"},
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Can reduce effective rate by up to 20% of QBI — one of the largest individual deductions available"}
+      ]
+    },
+    {
+      "@id": "home_office_deduction",
+      "name": "Home Office Deduction",
+      "type": "Technique",
+      "description": "Deduction for business use of home — simplified method: $5/sqft up to 300 sqft ($1,500 max). Regular method: actual expenses (mortgage interest, utilities, insurance, depreciation) prorated by business-use percentage. Space must be used regularly and exclusively for business. Only available for self-employed; W-2 employees cannot claim post-TCJA.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "requires", "target": "self_employment_tax", "label": "Only available to self-employed individuals — W-2 employees lost this deduction under TCJA"},
+        {"type": "tradeoff", "target": "audit_red_flags", "label": "Home office deduction historically has higher audit scrutiny — documentation is critical"}
+      ]
+    },
+    {
+      "@id": "depreciation",
+      "name": "Depreciation Deductions",
+      "type": "Technique",
+      "description": "Section 179 allows immediate expensing of business assets up to $1,250,000 in 2025. Bonus depreciation at 40% in 2025 (phasing down from 100% in 2022). Standard MACRS depreciation over asset class life (5-year for computers, 7-year for furniture, 27.5-year for residential rental, 39-year for commercial). Applies to tangible business property placed in service during the year.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "requires", "target": "self_employment_tax", "label": "Depreciation deductions require business use of the asset — personal use assets are not deductible"},
+        {"type": "enables", "target": "qbi_deduction", "label": "Depreciation reduces net business income which is the basis for QBI deduction calculation"}
+      ]
+    },
+    {
+      "@id": "audit_red_flags",
+      "name": "Audit Red Flags",
+      "type": "Problem",
+      "description": "Common IRS audit triggers: high deductions relative to income, large charitable donations, home office deduction, cash-intensive businesses, unreported income (1099 mismatches), excessive business losses, round numbers on returns, earned income credit claims, high-income returns ($500K+), cryptocurrency transactions, and foreign account reporting failures.",
+      "confidence": 0.93,
+      "edges": [
+        {"type": "requires", "target": "record_keeping", "label": "Thorough documentation is the primary defense against audit exposure and penalties"},
+        {"type": "causes", "target": "home_office_deduction", "label": "Home office claims increase audit risk and require strict regular-and-exclusive-use documentation"}
+      ]
+    },
+    {
+      "@id": "record_keeping",
+      "name": "Record Keeping Requirements",
+      "type": "Tool",
+      "description": "IRS requires records supporting income, deductions, and credits. Keep records 3 years from filing date (6 years if >25% understatement, indefinitely for fraud or unfiled returns). Required documents: W-2s, 1099s, receipts, bank statements, mileage logs, home office records, investment purchase records (basis), and charitable acknowledgment letters.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "solves", "target": "audit_red_flags", "label": "Proper record keeping is the single most important audit defense and penalty protection"},
+        {"type": "requires", "target": "itemized_deductions", "label": "Every itemized deduction must be supported by contemporaneous documentation"}
+      ]
+    },
+    {
+      "@id": "tax_extension",
+      "name": "Tax Extension (Form 4868)",
+      "type": "Tool",
+      "description": "Automatic 6-month extension to file (April 15 → October 15) using Form 4868. Extension to file is NOT an extension to pay — estimated tax must still be paid by April 15 to avoid interest and failure-to-pay penalties. Failure-to-file penalty is 5%/month up to 25%; failure-to-pay is 0.5%/month up to 25%. Always file extension if not ready.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "solves", "target": "audit_red_flags", "label": "Filing an extension when needed prevents costly failure-to-file penalties"},
+        {"type": "requires", "target": "estimated_tax_payments", "label": "Must still pay estimated tax owed by April 15 even when filing for an extension"}
+      ]
+    },
+    {
+      "@id": "amt",
+      "name": "Alternative Minimum Tax",
+      "type": "Problem",
+      "description": "Parallel tax system that disallows certain deductions (SALT, personal exemptions, some itemized deductions). 2025 exemption: $88,100 single, $137,000 MFJ, phasing out at $626,350/$1,252,700. AMT rates: 26% on first $239,100, 28% above. Taxpayer pays the higher of regular tax or AMT. Most common triggers: large SALT deductions, ISO stock option exercises, and tax-exempt interest from private activity bonds.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "causes", "target": "salt_deduction", "label": "SALT deduction is disallowed under AMT, historically the primary AMT trigger for high-income taxpayers"},
+        {"type": "tradeoff", "target": "itemized_deductions", "label": "AMT effectively claws back some itemized deduction benefits for affected taxpayers"}
+      ]
+    },
+    {
+      "@id": "niit",
+      "name": "Net Investment Income Tax",
+      "type": "Problem",
+      "description": "Additional 3.8% surtax on the lesser of net investment income or MAGI exceeding $200,000 single/$250,000 MFJ. Applies to interest, dividends, capital gains, rental income, and passive business income. Does NOT apply to wages, SE income, Social Security, or distributions from qualified retirement plans. Reported on Form 8960.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "causes", "target": "capital_gains", "label": "Investment income above MAGI thresholds triggers additional 3.8% tax on top of capital gains rates"},
+        {"type": "enables", "target": "tax_loss_harvesting", "label": "Harvesting losses can reduce net investment income below the NIIT threshold"}
+      ]
+    },
+    {
+      "@id": "marginal_vs_effective_rate",
+      "name": "Marginal vs Effective Tax Rate",
+      "type": "Metric",
+      "description": "Marginal rate is the tax percentage on the last dollar of income (the bracket you are in). Effective rate is total tax paid divided by total income — always lower than marginal rate due to progressive brackets. Understanding the difference is critical: deductions save at marginal rate, not effective rate. A $10,000 deduction in the 24% bracket saves $2,400.",
+      "confidence": 0.97,
+      "edges": [
+        {"type": "requires", "target": "tax_brackets_2025", "label": "Must know bracket structure to calculate both marginal and effective rates accurately"},
+        {"type": "enables", "target": "retirement_contribution_strategies", "label": "Knowing your marginal rate determines the value of pre-tax contributions"}
+      ]
+    },
+    {
+      "@id": "tax_advantaged_accounts",
+      "name": "Tax-Advantaged Accounts Overview",
+      "type": "Concept",
+      "description": "Accounts with special tax treatment: Traditional 401(k)/IRA (tax-deferred), Roth 401(k)/IRA (tax-free growth), HSA (triple tax-free), 529 plans (tax-free for education), FSAs (pre-tax for health/dependent care), ABLE accounts (tax-free for disability expenses). Each has contribution limits, eligibility rules, and withdrawal restrictions. Maximizing these is the foundation of tax optimization.",
+      "confidence": 0.96,
+      "edges": [
+        {"type": "enables", "target": "retirement_contribution_strategies", "label": "Tax-advantaged accounts are the primary vehicles for implementing retirement tax strategies"},
+        {"type": "enables", "target": "hsa_contributions", "label": "HSA is the most powerful tax-advantaged account with its unique triple tax benefit"}
+      ]
+    },
+    {
+      "@id": "dependent_care_fsa",
+      "name": "Dependent Care FSA",
+      "type": "Technique",
+      "description": "Flexible spending account for dependent care expenses up to $5,000/year ($2,500 MFS). Pre-tax contributions reduce taxable income and avoid FICA taxes (7.65% savings on top of income tax savings). Use-it-or-lose-it rule applies. Covers daycare, preschool, day camp, before/after school care for children under 13 or incapacitated dependents.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "tradeoff", "target": "child_dependent_care_credit", "label": "FSA and credit cannot cover the same expenses — FSA typically saves more for taxpayers in 22%+ brackets"},
+        {"type": "solves", "target": "self_employment_tax", "label": "FSA contributions reduce FICA-taxable income, saving the additional 7.65% in payroll taxes"}
+      ]
+    },
+    {
+      "@id": "adoption_credit",
+      "name": "Adoption Credit",
+      "type": "Technique",
+      "description": "Nonrefundable credit up to $16,810 per child in 2025 for qualified adoption expenses. Includes court costs, attorney fees, travel, and other direct adoption costs. Special needs adoptions qualify for the full credit regardless of actual expenses. Phases out at MAGI $252,150-$292,150. Can carry forward unused credit for up to 5 years.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Large nonrefundable credit that can significantly reduce tax liability for adopting families"},
+        {"type": "requires", "target": "record_keeping", "label": "Must document all qualified adoption expenses with receipts and legal records"}
+      ]
+    },
+    {
+      "@id": "energy_credits",
+      "name": "Residential Clean Energy Credits",
+      "type": "Technique",
+      "description": "30% credit for residential clean energy property: solar panels, solar water heaters, fuel cells, small wind turbines, geothermal heat pumps, and battery storage (3+ kWh). No annual maximum for most technologies. Available through 2032, then phases down. Energy Efficient Home Improvement Credit: up to $3,200/year for insulation, windows, doors, heat pumps, and energy audits.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "30% credit on solar installation can provide $5,000-$10,000+ in tax savings for homeowners"},
+        {"type": "tradeoff", "target": "audit_red_flags", "label": "Large energy credits on modest-income returns may attract IRS review — keep all contractor invoices"}
+      ]
+    },
+    {
+      "@id": "ev_credit",
+      "name": "Electric Vehicle Credit",
+      "type": "Technique",
+      "description": "Up to $7,500 new clean vehicle credit under IRC Section 30D. Vehicle must meet final assembly, battery component, and critical mineral requirements. MSRP caps: $80,000 for SUVs/trucks, $55,000 for other vehicles. Income limits: $300,000 MFJ, $150,000 single. Used EV credit up to $4,000 (price under $25,000, 2+ model years old). Transferable to dealer at point of sale.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "solves", "target": "marginal_vs_effective_rate", "label": "Nonrefundable credit up to $7,500 that can be applied at point of sale via dealer transfer"},
+        {"type": "requires", "target": "record_keeping", "label": "Must retain purchase documentation, VIN report confirming eligibility, and dealer transfer forms"}
+      ]
+    },
+    {
+      "@id": "premium_tax_credit",
+      "name": "Premium Tax Credit (ACA)",
+      "type": "Technique",
+      "description": "Refundable credit for health insurance purchased through the ACA Marketplace. Based on household income between 100%-400% FPL (enhanced subsidies may extend higher through 2025). Advance payments reduce monthly premiums; reconciled on Form 8962 at filing. Income changes during the year require updating the Marketplace application to avoid repayment surprises.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "requires", "target": "filing_status_optimization", "label": "Household income and family size determine PTC amount — filing status affects the calculation"},
+        {"type": "tradeoff", "target": "retirement_contribution_strategies", "label": "Pre-tax retirement contributions lower MAGI, potentially increasing the Premium Tax Credit amount"}
+      ]
+    },
+    {
+      "@id": "bunching_strategy",
+      "name": "Bunching Strategy",
+      "type": "Technique",
+      "description": "Alternate-year itemizing strategy where deductible expenses are concentrated into one year to exceed the standard deduction, then take the standard deduction the next year. Most effective with charitable contributions, medical procedures, and property tax prepayments. Example: donate two years of charitable giving in one year, itemize that year, take standard deduction the next.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "solves", "target": "standard_deduction", "label": "Overcomes the standard deduction barrier by concentrating deductions into alternate years"},
+        {"type": "enables", "target": "donor_advised_funds", "label": "DAFs are the primary tool for executing a bunching strategy with charitable contributions"},
+        {"type": "requires", "target": "itemized_deductions", "label": "Strategy only works when bunched deductions exceed the standard deduction threshold"}
+      ]
+    },
+    {
+      "@id": "donor_advised_funds",
+      "name": "Donor-Advised Funds",
+      "type": "Tool",
+      "description": "Charitable giving vehicle where you make an irrevocable contribution (cash or appreciated assets), receive an immediate tax deduction, and recommend grants to charities over time. Ideal for bunching strategy: contribute multiple years of giving at once for a large deduction, then distribute grants annually. Avoids capital gains on donated appreciated stock. Minimum opening contribution typically $5,000-$25,000.",
+      "confidence": 0.95,
+      "edges": [
+        {"type": "enables", "target": "charitable_contribution_deduction", "label": "Full fair market value deduction in the year of contribution regardless of when grants are distributed"},
+        {"type": "enables", "target": "bunching_strategy", "label": "DAFs are the ideal vehicle for bunching charitable deductions across multiple years"},
+        {"type": "solves", "target": "capital_gains", "label": "Donating appreciated stock to a DAF avoids capital gains tax and provides a FMV deduction"}
+      ]
+    },
+    {
+      "@id": "backdoor_roth_ira",
+      "name": "Backdoor Roth IRA",
+      "type": "Technique",
+      "description": "Strategy for high-income earners exceeding Roth IRA income limits ($165,000 single, $246,000 MFJ in 2025). Steps: contribute to a non-deductible Traditional IRA, then convert to Roth IRA. Pro-rata rule applies if you have existing pre-tax IRA balances — the conversion is taxed proportionally across all Traditional IRA assets, not just the non-deductible portion. Roll pre-tax IRA into 401(k) first to avoid pro-rata issue.",
+      "confidence": 0.94,
+      "edges": [
+        {"type": "requires", "target": "traditional_ira_deduction", "label": "Starts with a non-deductible Traditional IRA contribution as the first step of the conversion"},
+        {"type": "solves", "target": "roth_vs_traditional", "label": "Enables high earners to access Roth tax-free growth despite exceeding direct contribution income limits"},
+        {"type": "tradeoff", "target": "audit_red_flags", "label": "IRS scrutinizes backdoor Roth conversions — must file Form 8606 correctly and avoid step transaction risk"}
+      ]
+    }
+  ]
+}

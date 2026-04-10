@@ -1,0 +1,50 @@
+# Claw Configuration — Tax Foundation
+# Claws scrape external sources and write knowledge back to the KG.
+
+[source]
+name = "Tax Foundation"
+description = "Nonpartisan tax policy research: federal brackets, state comparisons, deduction statistics, and policy analysis. Supplements IRS publications with context and cross-state data."
+enabled = true
+
+# URLs to scrape — Tax Foundation data pages
+[[source.urls]]
+url = "https://taxfoundation.org/data/all/federal/2025-tax-brackets/"
+description = "Current year federal income tax brackets and rates"
+
+[[source.urls]]
+url = "https://taxfoundation.org/data/all/federal/federal-standard-deduction/"
+description = "Standard deduction amounts by filing status and year"
+
+[[source.urls]]
+url = "https://taxfoundation.org/data/all/state/state-income-tax-rates-and-brackets/"
+description = "State income tax rates and brackets for all 50 states"
+
+[[source.urls]]
+url = "https://taxfoundation.org/data/all/federal/latest-federal-income-tax-data/"
+description = "Federal income tax data: who pays, effective rates by income level"
+
+[[source.urls]]
+url = "https://taxfoundation.org/data/all/state/state-and-local-tax-deductions-on-federal-returns/"
+description = "SALT deduction statistics by state"
+
+# Scraping configuration
+[scrape]
+method = "html"
+selector = "article p, article table, article li, article h2, article h3"
+rate_limit_rps = 0.5
+cache_hours = 168
+max_pages = 10
+user_agent = "SwarmLabs-Claw/1.0 (research; contact@swarmlabsusa.com)"
+
+# What to extract from each page
+[extract]
+fields = ["title", "content", "date", "author", "data_tables"]
+min_content_length = 100
+max_content_length = 12000
+
+# Write-back configuration
+[writeback]
+target_cluster = "tax_policy_data"
+node_type = "TaxData"
+confidence = 0.8
+require_validation = true

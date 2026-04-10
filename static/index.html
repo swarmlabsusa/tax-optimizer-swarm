@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax Optimizer Swarm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0e1a;color:#e0e0e0;min-height:100vh}
+.container{max-width:900px;margin:0 auto;padding:20px}
+h1{text-align:center;color:#00d4ff;margin:20px 0 5px;font-size:1.8em}
+.subtitle{text-align:center;color:#7a8ba0;margin-bottom:30px;font-size:0.95em}
+.tier-badge{display:inline-block;background:#1a3a2a;color:#4ade80;padding:3px 12px;border-radius:12px;font-size:0.8em;font-weight:600}
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{color:#00d4ff;font-size:1.1em;margin-bottom:15px;border-bottom:1px solid #1f2937;padding-bottom:8px}
+label{display:block;color:#9ca3af;font-size:0.85em;margin-bottom:4px;margin-top:10px}
+input,select{width:100%;padding:10px;background:#1f2937;border:1px solid #374151;border-radius:8px;color:#e0e0e0;font-size:0.95em}
+input:focus,select:focus{outline:none;border-color:#00d4ff}
+input[type="checkbox"]{width:auto;margin-right:8px;vertical-align:middle}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+.row-3>*{flex:1}
+button{padding:12px 24px;border:none;border-radius:8px;font-size:1em;font-weight:600;cursor:pointer;transition:all 0.2s}
+.btn-primary{background:#00d4ff;color:#0a0e1a;width:100%;margin-top:20px}
+.btn-primary:hover{background:#00b8e6}
+.btn-primary:disabled{background:#374151;color:#6b7280;cursor:not-allowed}
+.btn-small{background:#1f2937;color:#9ca3af;padding:8px 16px;font-size:0.85em;border:1px solid #374151}
+.btn-small:hover{border-color:#00d4ff;color:#00d4ff}
+.btn-danger{background:#1f2937;color:#ef4444;padding:6px 12px;font-size:0.8em;border:1px solid #374151}
+.btn-danger:hover{border-color:#ef4444}
+.dyn-row{display:flex;gap:8px;align-items:end;margin-bottom:8px}
+.dyn-row input,.dyn-row select{font-size:0.85em;padding:8px}
+.dyn-row>*:first-child{flex:2}
+.results{display:none}
+.metric{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1f2937}
+.metric:last-child{border:none}
+.metric-label{color:#9ca3af}
+.metric-value{font-weight:600;color:#e0e0e0}
+.risk-critical{border-left:3px solid #ef4444;padding-left:12px;margin:8px 0}
+.risk-warning{border-left:3px solid #facc15;padding-left:12px;margin:8px 0}
+.risk-info{border-left:3px solid #3b82f6;padding-left:12px;margin:8px 0}
+.risk-title{font-weight:600;margin-bottom:4px}
+.risk-desc{color:#9ca3af;font-size:0.9em}
+.risk-rec{color:#4ade80;font-size:0.85em;margin-top:4px}
+.opt-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1f2937}
+.opt-savings{color:#4ade80;font-weight:600;font-size:1.1em}
+.step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #1f2937}
+.step-num{background:#00d4ff;color:#0a0e1a;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85em;flex-shrink:0}
+.step-content{flex:1}
+.step-action{font-weight:500;margin-bottom:4px}
+.step-detail{color:#9ca3af;font-size:0.85em}
+.step-amount{color:#4ade80;font-weight:600}
+.disclaimer{text-align:center;color:#4b5563;font-size:0.75em;margin-top:30px;padding:20px}
+.loading{display:none;text-align:center;padding:40px}
+.spinner{border:3px solid #1f2937;border-top:3px solid #00d4ff;border-radius:50%;width:40px;height:40px;animation:spin 0.8s linear infinite;margin:0 auto 15px}
+@keyframes spin{to{transform:rotate(360deg)}}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:#9ca3af;font-size:0.8em;padding:6px 8px;border-bottom:1px solid #374151}
+td{padding:8px;border-bottom:1px solid #1f2937;font-size:0.9em}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.75em;font-weight:600}
+.tag-easy{background:#1a3a2a;color:#4ade80}
+.tag-medium{background:#3a3a1a;color:#facc15}
+.tag-hard{background:#3a1a1a;color:#ef4444}
+.tag-refundable{background:#1e3a5f;color:#60a5fa}
+.tag-nonrefundable{background:#2a2a3a;color:#a78bfa}
+.tag-phaseout{background:#3a2a1a;color:#fb923c}
+.compare-bar{display:flex;margin:10px 0;gap:4px;align-items:center}
+.compare-fill{height:28px;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:0.8em;font-weight:600;transition:width 0.5s}
+.compare-standard{background:#3b82f6}
+.compare-itemized{background:#4ade80}
+.rec-badge{display:inline-block;background:#00d4ff;color:#0a0e1a;padding:2px 10px;border-radius:12px;font-size:0.75em;font-weight:700;margin-left:8px}
+.section-label{color:#7a8ba0;font-size:0.85em;margin:12px 0 6px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Tax Optimizer Swarm</h1>
+  <p class="subtitle"><span class="tier-badge">TIER 0: FREE</span> &nbsp; 6 specialists &middot; runs offline &middot; $0/analysis</p>
+
+  <div id="input-section">
+    <!-- Filing Info -->
+    <div class="card">
+      <h2>Filing Information</h2>
+      <div class="row">
+        <div>
+          <label>Filing Status</label>
+          <select id="filing-status">
+            <option value="Single" selected>Single</option>
+            <option value="MarriedFilingJointly">Married Filing Jointly</option>
+            <option value="MarriedFilingSeparately">Married Filing Separately</option>
+            <option value="HeadOfHousehold">Head of Household</option>
+          </select>
+        </div>
+        <div>
+          <label>Age</label>
+          <input type="number" id="age" value="35" min="16" max="120">
+        </div>
+        <div>
+          <label>State</label>
+          <input type="text" id="state" value="CA" maxlength="2" style="text-transform:uppercase">
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label>Dependents</label>
+          <input type="number" id="dependents" value="2" min="0">
+        </div>
+        <div>
+          <label>Dependent Ages (comma-separated)</label>
+          <input type="text" id="dependent-ages" value="8, 12" placeholder="e.g. 3, 7, 14">
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label><input type="checkbox" id="has-insurance" checked> Has Health Insurance</label>
+        </div>
+        <div>
+          <label><input type="checkbox" id="self-employed"> Self-Employed</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Income Sources -->
+    <div class="card">
+      <h2>Income Sources</h2>
+      <div id="income-list">
+        <div class="dyn-row">
+          <input type="text" value="Salary" placeholder="Source name">
+          <input type="number" value="85000" min="0" step="1000" placeholder="Annual $">
+          <select>
+            <option value="W2" selected>W2</option>
+            <option value="SelfEmployment">Self-Employment</option>
+            <option value="Investment">Investment</option>
+            <option value="Rental">Rental</option>
+            <option value="Retirement">Retirement</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn-danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+      </div>
+      <button class="btn-small" onclick="addIncome()" style="margin-top:10px">+ Add Income</button>
+    </div>
+
+    <!-- Deductions -->
+    <div class="card">
+      <h2>Deductions</h2>
+      <div id="deductions-list">
+        <div class="dyn-row">
+          <input type="text" value="Mortgage Interest" placeholder="Deduction name">
+          <input type="number" value="12000" min="0" step="100" placeholder="Annual $">
+          <select>
+            <option value="MortgageInterest" selected>Mortgage Interest</option>
+            <option value="SALT">SALT (State/Local Tax)</option>
+            <option value="Charitable">Charitable</option>
+            <option value="Medical">Medical</option>
+            <option value="StudentLoan">Student Loan Interest</option>
+            <option value="HomeOffice">Home Office</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn-danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+        <div class="dyn-row">
+          <input type="text" value="Property Tax" placeholder="Deduction name">
+          <input type="number" value="8000" min="0" step="100" placeholder="Annual $">
+          <select>
+            <option value="SALT" selected>SALT (State/Local Tax)</option>
+            <option value="MortgageInterest">Mortgage Interest</option>
+            <option value="Charitable">Charitable</option>
+            <option value="Medical">Medical</option>
+            <option value="StudentLoan">Student Loan Interest</option>
+            <option value="HomeOffice">Home Office</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn-danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+        <div class="dyn-row">
+          <input type="text" value="Charitable" placeholder="Deduction name">
+          <input type="number" value="3000" min="0" step="100" placeholder="Annual $">
+          <select>
+            <option value="Charitable" selected>Charitable</option>
+            <option value="MortgageInterest">Mortgage Interest</option>
+            <option value="SALT">SALT (State/Local Tax)</option>
+            <option value="Medical">Medical</option>
+            <option value="StudentLoan">Student Loan Interest</option>
+            <option value="HomeOffice">Home Office</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn-danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+      </div>
+      <button class="btn-small" onclick="addDeduction()" style="margin-top:10px">+ Add Deduction</button>
+    </div>
+
+    <!-- Retirement Contributions -->
+    <div class="card">
+      <h2>Retirement Contributions</h2>
+      <div class="row">
+        <div>
+          <label>401(k) Traditional</label>
+          <input type="number" id="trad-401k" value="10000" min="0" step="500">
+        </div>
+        <div>
+          <label>401(k) Roth</label>
+          <input type="number" id="roth-401k" value="0" min="0" step="500">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Traditional IRA</label>
+          <input type="number" id="trad-ira" value="0" min="0" step="500">
+        </div>
+        <div>
+          <label>Roth IRA</label>
+          <input type="number" id="roth-ira" value="0" min="0" step="500">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>HSA Contributions</label>
+          <input type="number" id="hsa" value="3000" min="0" step="250">
+        </div>
+        <div>
+          <label>Estimated Taxes Paid</label>
+          <input type="number" id="est-taxes" value="0" min="0" step="500">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="analyze-btn" onclick="runAnalysis()">Analyze</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>6 specialists analyzing your tax situation...</p>
+  </div>
+
+  <div class="results" id="results">
+    <button class="btn-small" onclick="startOver()" style="margin-bottom:16px">Start Over</button>
+    <button class="btn-small" onclick="exportJSON()" style="margin-bottom:16px;margin-left:8px">Export JSON</button>
+
+    <div class="card" id="summary-card"></div>
+    <div class="card" id="deduction-card"></div>
+    <div class="card" id="credits-card"></div>
+    <div class="card" id="strategies-card"></div>
+    <div class="card" id="risks-card"></div>
+    <div class="card" id="plan-card"></div>
+  </div>
+
+  <p class="disclaimer">
+    This tool provides educational tax analysis based on general IRS rules. It is not tax advice and does not replace a licensed CPA or tax attorney.<br>
+    All analysis runs locally on your machine — no data is sent anywhere. Tax laws change annually; verify with IRS.gov.<br><br>
+    Built with <a href="https://github.com/swarmlabsusa/swarm-engine" style="color:#00d4ff">Swarm Engine</a> by <a href="https://swarmlabsusa.com" style="color:#00d4ff">Swarm Labs USA</a>
+  </p>
+</div>
+
+<script>
+const INCOME_TYPES=['W2','SelfEmployment','Investment','Rental','Retirement','Other'];
+const INCOME_LABELS={W2:'W2',SelfEmployment:'Self-Employment',Investment:'Investment',Rental:'Rental',Retirement:'Retirement',Other:'Other'};
+const DED_TYPES=['MortgageInterest','SALT','Charitable','Medical','StudentLoan','HomeOffice','Other'];
+const DED_LABELS={MortgageInterest:'Mortgage Interest',SALT:'SALT (State/Local Tax)',Charitable:'Charitable',Medical:'Medical',StudentLoan:'Student Loan Interest',HomeOffice:'Home Office',Other:'Other'};
+
+function incomeOpts(sel){return INCOME_TYPES.map(t=>`<option value="${t}"${t===sel?' selected':''}>${INCOME_LABELS[t]}</option>`).join('')}
+function dedOpts(sel){return DED_TYPES.map(t=>`<option value="${t}"${t===sel?' selected':''}>${DED_LABELS[t]}</option>`).join('')}
+
+function addIncome(){
+  document.getElementById('income-list').insertAdjacentHTML('beforeend',
+    `<div class="dyn-row"><input type="text" placeholder="Source name"><input type="number" min="0" step="1000" placeholder="Annual $"><select>${incomeOpts('Other')}</select><button class="btn-danger" onclick="this.parentElement.remove()">X</button></div>`);
+}
+function addDeduction(){
+  document.getElementById('deductions-list').insertAdjacentHTML('beforeend',
+    `<div class="dyn-row"><input type="text" placeholder="Deduction name"><input type="number" min="0" step="100" placeholder="Annual $"><select>${dedOpts('Other')}</select><button class="btn-danger" onclick="this.parentElement.remove()">X</button></div>`);
+}
+
+function collectInput(){
+  const incomes=[];
+  document.querySelectorAll('#income-list .dyn-row').forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    const sel=r.querySelector('select');
+    if(ins[0].value&&ins[1].value) incomes.push({name:ins[0].value,amount:+ins[1].value,type:sel.value});
+  });
+  const deductions=[];
+  document.querySelectorAll('#deductions-list .dyn-row').forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    const sel=r.querySelector('select');
+    if(ins[0].value&&ins[1].value) deductions.push({name:ins[0].value,amount:+ins[1].value,category:sel.value});
+  });
+  const depAges=(document.getElementById('dependent-ages').value||'').split(',').map(s=>+s.trim()).filter(n=>n>0);
+  return {
+    filing_status: document.getElementById('filing-status').value,
+    age: +document.getElementById('age').value||35,
+    state: document.getElementById('state').value.toUpperCase(),
+    income_sources: incomes,
+    deductions: deductions,
+    dependents: +document.getElementById('dependents').value||0,
+    dependent_ages: depAges,
+    retirement_contributions: {
+      traditional_401k: +document.getElementById('trad-401k').value||0,
+      roth_401k: +document.getElementById('roth-401k').value||0,
+      traditional_ira: +document.getElementById('trad-ira').value||0,
+      roth_ira: +document.getElementById('roth-ira').value||0,
+      hsa: +document.getElementById('hsa').value||0
+    },
+    has_health_insurance: document.getElementById('has-insurance').checked,
+    self_employed: document.getElementById('self-employed').checked,
+    estimated_taxes_paid: +document.getElementById('est-taxes').value||0
+  };
+}
+
+async function runAnalysis(){
+  const btn=document.getElementById('analyze-btn');
+  btn.disabled=true;
+  document.getElementById('input-section').style.display='none';
+  document.getElementById('loading').style.display='block';
+  document.getElementById('results').style.display='none';
+  try{
+    const resp=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collectInput())});
+    const data=await resp.json();
+    renderResults(data);
+  }catch(e){alert('Error: '+e.message);document.getElementById('input-section').style.display='block'}
+  document.getElementById('loading').style.display='none';
+  btn.disabled=false;
+}
+
+function startOver(){document.getElementById('results').style.display='none';document.getElementById('input-section').style.display='block'}
+function $(id){return document.getElementById(id)}
+function fmt(n){return n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function fmtd(n){return'$'+fmt(Math.round(n))}
+function fmtPct(n){return n.toFixed(1)+'%'}
+
+function renderResults(d){
+  // Tax Summary
+  const ts=d.tax_summary;
+  let sm='';
+  sm+=`<div class="metric"><span class="metric-label">Total Income</span><span class="metric-value">${fmtd(ts.total_income)}</span></div>`;
+  sm+=`<div class="metric"><span class="metric-label">Adjusted Gross Income (AGI)</span><span class="metric-value">${fmtd(ts.agi)}</span></div>`;
+  sm+=`<div class="metric"><span class="metric-label">Taxable Income</span><span class="metric-value">${fmtd(ts.taxable_income)}</span></div>`;
+  sm+=`<div class="metric"><span class="metric-label">Estimated Federal Tax</span><span class="metric-value" style="color:#ef4444">${fmtd(ts.estimated_tax)}</span></div>`;
+  sm+=`<div class="metric"><span class="metric-label">Effective Tax Rate</span><span class="metric-value">${fmtPct(ts.effective_rate)}</span></div>`;
+  sm+=`<div class="metric"><span class="metric-label">Marginal Tax Rate</span><span class="metric-value">${fmtPct(ts.marginal_rate)}</span></div>`;
+  $('summary-card').innerHTML=`<h2>Tax Summary</h2>${sm}`;
+
+  // Deduction Analysis
+  const da=d.deduction_analysis;
+  const stdW=da.standard_deduction>0?Math.min(da.standard_deduction/(da.standard_deduction+da.itemized_total)*100,100):0;
+  const itmW=da.itemized_total>0?Math.min(da.itemized_total/(da.standard_deduction+da.itemized_total)*100,100):0;
+  let dc=`<div class="section-label">Standard vs Itemized Comparison</div>`;
+  dc+=`<div class="compare-bar"><div class="compare-fill compare-standard" style="width:${stdW}%">Standard: ${fmtd(da.standard_deduction)}</div></div>`;
+  dc+=`<div class="compare-bar"><div class="compare-fill compare-itemized" style="width:${itmW}%">Itemized: ${fmtd(da.itemized_total)}</div></div>`;
+  dc+=`<div style="margin:10px 0"><strong>Recommendation:</strong> ${da.recommendation}<span class="rec-badge">${da.recommended_method}</span></div>`;
+  dc+=`<div class="metric"><span class="metric-label">Savings from ${da.recommended_method}</span><span class="metric-value" style="color:#4ade80">${fmtd(da.savings)}</span></div>`;
+  if(da.itemized_breakdown&&da.itemized_breakdown.length){
+    dc+='<div class="section-label">Itemized Breakdown</div><table><tr><th>Deduction</th><th>Amount</th><th>Category</th></tr>';
+    da.itemized_breakdown.forEach(b=>{dc+=`<tr><td>${b.name}</td><td>${fmtd(b.amount)}</td><td>${b.category}</td></tr>`});
+    dc+='</table>';
+  }
+  $('deduction-card').innerHTML=`<h2>Deduction Analysis</h2>${dc}`;
+
+  // Tax Credits
+  if(d.credits&&d.credits.length){
+    let cr='';
+    d.credits.forEach(c=>{
+      const refTag=c.refundable?'<span class="tag tag-refundable">Refundable</span>':'<span class="tag tag-nonrefundable">Non-Refundable</span>';
+      const poTag=c.phase_out_warning?` <span class="tag tag-phaseout">Phase-out Warning</span>`:'';
+      cr+=`<div class="opt-row"><div><strong>${c.name}</strong> ${refTag}${poTag}<br><span style="color:#7a8ba0;font-size:0.85em">${c.description||''}</span></div><div style="text-align:right"><span class="opt-savings">${fmtd(c.amount)}</span></div></div>`;
+    });
+    const totalCredits=d.credits.reduce((s,c)=>s+c.amount,0);
+    cr=`<p style="color:#4ade80;font-weight:600;margin-bottom:12px">Total credits: ${fmtd(totalCredits)}</p>`+cr;
+    $('credits-card').innerHTML=`<h2>Tax Credits (${d.credits.length})</h2>${cr}`;
+    $('credits-card').style.display='block';
+  } else { $('credits-card').style.display='none'; }
+
+  // Strategies
+  if(d.strategies&&d.strategies.length){
+    const totalSav=d.strategies.reduce((s,o)=>s+o.estimated_savings,0);
+    let st=`<p style="color:#4ade80;font-weight:600;margin-bottom:12px">Total potential savings: ${fmtd(totalSav)}/year</p>`;
+    d.strategies.forEach(o=>{
+      const diffTag=o.difficulty==='Easy'?'tag-easy':o.difficulty==='Hard'?'tag-hard':'tag-medium';
+      st+=`<div class="opt-row"><div><strong>${o.name}</strong><br><span style="color:#7a8ba0;font-size:0.85em">${o.description}</span></div><div style="text-align:right"><div class="opt-savings">${fmtd(o.estimated_savings)}/yr</div><span class="tag ${diffTag}">${o.difficulty}</span></div></div>`;
+    });
+    $('strategies-card').innerHTML=`<h2>Optimization Strategies</h2>${st}`;
+    $('strategies-card').style.display='block';
+  } else { $('strategies-card').style.display='none'; }
+
+  // Risk Alerts
+  if(d.risks&&d.risks.length){
+    let rk='';
+    d.risks.forEach(r=>{
+      const cls=r.severity==='CRITICAL'?'risk-critical':r.severity==='WARNING'?'risk-warning':'risk-info';
+      rk+=`<div class="${cls}"><div class="risk-title">${r.severity}: ${r.title}</div><div class="risk-desc">${r.description}</div><div class="risk-rec">${r.recommendation}</div></div>`;
+    });
+    $('risks-card').innerHTML=`<h2>Risk Alerts (${d.risks.length})</h2>${rk}`;
+    $('risks-card').style.display='block';
+  } else { $('risks-card').style.display='none'; }
+
+  // Action Plan
+  if(d.action_plan&&d.action_plan.length){
+    let pl='';
+    d.action_plan.forEach(a=>{
+      pl+=`<div class="step"><div class="step-num">${a.priority}</div><div class="step-content"><div class="step-action">${a.action}</div><div class="step-detail"><span class="step-amount">${fmtd(a.estimated_savings)} savings</span> &middot; ${a.timeline}</div><div class="step-detail">${a.details||''}</div></div></div>`;
+    });
+    $('plan-card').innerHTML=`<h2>Your Action Plan</h2>${pl}`;
+  }
+
+  $('results').style.display='block';
+  window._lastResult=d;
+}
+
+function exportJSON(){
+  if(!window._lastResult)return;
+  const blob=new Blob([JSON.stringify(window._lastResult,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='tax-analysis.json';a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
